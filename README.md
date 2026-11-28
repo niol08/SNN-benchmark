@@ -46,6 +46,7 @@ These commands **overwrite files in `results/`**; commit or copy the saved ones 
 | `venv/bin/python src/cnn_baseline.py` | CNN baseline and weights |
 | `venv/bin/python src/run_nengo.py --dump-traces 256` | Nengo results and traces |
 | `venv-brian2/bin/python src/run_brian2.py --dump-traces 256` | Brian2 results and traces |
+| `venv-brian2/bin/python src/naive_brian2.py` | The naive Brian2 port reported as a pitfall (`brian2_naive.json`) |
 | `venv/bin/python src/fidelity.py` | Spike-level audit (needs both trace files, which are not tracked) |
 | `venv/bin/python src/bench_latency.py` | All software latencies (`latency_bench.json`; Linux, uses `taskset`) |
 | `venv/bin/python src/bench_latency_decomp.py --substrate nengo` | Step-count fit (use `venv-brian2` for `brian2`) |

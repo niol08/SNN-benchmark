@@ -17,15 +17,13 @@ KEEP leaking Vout and updating out_max. That is what makes the early stop exact 
 than an approximation. We also skip the threshold scan on interior empty steps (same
 proof: no input this step => no spike), keeping only the mandatory U leak there.
 
-We prove event_lif == int8_lif (identical preds, out_max, AND spike counts) on the
-full test set, then quantify the work saved with an explicit uniform-cost op model.
-The honest result: the saving is modest, because this model's cost is dominated by the
-DENSE input->hidden accumulation (every input event touches all 128 hidden neurons),
-which is already absent from empty steps. Event-driven kernels pay off with sparse
-CONNECTIVITY or sparse activations; a small dense-W1 model on moderately dense input
-offers neither except at the tail. That scope-of-benefit is itself the finding, and it
-matches the paper's spine: an asserted SNN advantage ("spiking => event-driven speedup")
-measured, and found to hold only where exploitable sparsity is actually present.
+We check that event_lif matches int8_lif (identical predictions AND per-sample spike
+counts) on the full test set, then quantify the work saved with a uniform-cost op model.
+The saving is small. Both the baseline kernels and this one already gather only the
+active input channels, and add output weights only for neurons that spiked, so the only
+extra saving is the skipped hidden-layer work: the leak and threshold scan in the quiet
+tail, and the threshold scan on empty steps before it. (The paper calls this the
+"tail-skip" kernel.)
 
 The definitive speedup number is the MEASURED on-device latency of snn_event_dut.ino
 vs snn8_dut.ino (same boards); this script's op-count is the a-priori estimate.
@@ -169,12 +167,10 @@ def main():
     print(f"  total ops dense : {ops_dn.sum():,}")
     print(f"  total ops event : {ops_ev.sum():,}  "
           f"({100*(1-ops_ev.sum()/ops_dn.sum()):.1f}% fewer)")
-    print("\n  Interpretation: the saving is modest because the dominant cost is the")
-    print("  DENSE input->hidden accumulation (every event touches all 128 hidden")
-    print("  neurons), which empty steps already skip. Event-driven execution needs")
-    print("  sparse connectivity or sparse activations; this model has neither in its")
-    print("  interior, so the exploitable sparsity is only the empty tail. The kernel")
-    print("  captures that exactly (bit-identical) -- an honest scope-of-benefit result.")
+    print("\n  Interpretation: the saving is small because all SNN kernels already visit")
+    print("  only active input channels and spiking neurons. This variant additionally")
+    print("  skips hidden-layer work in the quiet tail and the threshold scan on empty")
+    print("  steps. Predictions and spike counts match the baseline kernel.")
     return 0
 
 

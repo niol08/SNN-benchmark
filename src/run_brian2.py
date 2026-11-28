@@ -7,8 +7,8 @@ threshold test:  U <- beta*U + x@W1 ; spike if U>=thr.  Brian2's per-step schedu
 is  groups(integrate) -> thresholds -> synapses(deliver spikes) -> resets, so an
 input delivered through a SpikeGeneratorGroup + Synapses arrives AFTER the
 threshold test and is leaked by beta before it can trigger a spike. With our
-strong per-step leak (beta_hidden ~ 0.61) that halves the hidden spike count and
-corrupts predictions.
+strong per-step leak (beta_hidden ~ 0.61) that cuts the mean hidden spike count from
+706 to 249 and changes about a third of the predictions (src/naive_brian2.py).
 
 We therefore inject the input as a membrane current integrated within the step.
 The hidden equation  dv/dt = (-v + stim(t,i))/tau_mem  integrated exactly over dt
