@@ -12,6 +12,7 @@ Run under the MAIN venv:  venv/bin/python src/summary.py
 """
 import csv
 import glob
+import json
 import os
 
 import numpy as np
@@ -45,13 +46,22 @@ FILES = [
     ("brian2_results.npz", False),
 ]
 
+BENCH_KEYS = {"cnn_results.npz": "cnn", "snn_pytorch_results.npz": "pytorch",
+              "nengo_results.npz": "nengo", "brian2_results.npz": "brian2"}
+
 
 def load(fname):
     path = os.path.join(RESULTS, fname)
     if not os.path.exists(path):
         return None
     d = np.load(path, allow_pickle=True)
-    return {k: d[k].item() if d[k].shape == () else d[k] for k in d.files}
+    row = {k: d[k].item() if d[k].shape == () else d[k] for k in d.files}
+    if fname in BENCH_KEYS:
+        # latency comes from the single-protocol benchmark (src/bench_latency.py),
+        # not from the per-substrate file, whose timer did not cover the same work
+        with open(os.path.join(RESULTS, "latency_bench.json")) as f:
+            row["latency_ms"] = json.load(f)["engines"][BENCH_KEYS[fname]]["latency_ms"]
+    return row
 
 
 def main():

@@ -1,0 +1,7 @@
+{
+  "device": "pico2",
+  "device_reported": "RaspberryPi Pico",
+  "fidelity_pct": 100.0,
+  "latency_ms": 233.6388,
+  "spikes": 730.5
+}

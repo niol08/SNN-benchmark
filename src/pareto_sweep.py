@@ -46,6 +46,13 @@ BETA_O = beta_out()
 NEURON_UPDATES = lambda H: (H + N_CLASSES) * T
 
 
+def rate_mlp_energy_uj(H):
+    """One MAC per weight, plus building the histogram: one accumulate for every
+    cell of the T x C input tensor (the dense, i.e. conservative, count)."""
+    macs = N_CH * H + H * N_CLASSES
+    return (macs * E_MAC + T * N_CH * E_AC) * 1e6
+
+
 # --------------------------------------------------------------------------- models
 class FFSNN(nn.Module):
     """Feed-forward LIF, configurable hidden width. Identical dynamics to model.LIFNet."""
@@ -211,9 +218,8 @@ def main():
         acc, val = train(model, data, args.epochs, args.seed)
         params = n_params(model)
         if kind == "rate-mlp":
-            # dense: one MAC per weight (time-sum reduction is negligible AC traffic)
             macs = N_CH * H + H * N_CLASSES
-            energy_uj = macs * E_MAC * 1e6
+            energy_uj = rate_mlp_energy_uj(H)
             ops, ops_kind = macs, "MAC"
         else:
             ops = snn_synops(model, Xte)

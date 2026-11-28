@@ -20,8 +20,8 @@ set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 HW="$REPO/hardware"
-S3="/home/niol08/Documents/PlatformIO/Projects/SNN benchmark"
-PICO="/home/niol08/Documents/PlatformIO/Projects/SNN benchmark Pico"
+S3="${S3_PROJECT:-$HOME/Documents/PlatformIO/Projects/SNN benchmark}"
+PICO="${PICO_PROJECT:-$HOME/Documents/PlatformIO/Projects/SNN benchmark Pico}"
 ALL=0; [[ "${1:-}" == "--all" ]] && ALL=1
 
 copy() {  # copy() <src> <dstname> ; installs into both projects' src/

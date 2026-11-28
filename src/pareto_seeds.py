@@ -42,7 +42,7 @@ def energy_uj(kind, model, H, Xte):
     """Corrected proxy, identical to pareto_sweep.main()."""
     if kind == "rate-mlp":
         macs = N_CH * H + H * N_CLASSES
-        return macs * E_MAC * 1e6, float(macs), "MAC"
+        return ps.rate_mlp_energy_uj(H), float(macs), "MAC"
     ops = ps.snn_synops(model, Xte)
     return (ops * E_AC + ps.NEURON_UPDATES(H) * E_MAC) * 1e6, float(ops), "synop"
 

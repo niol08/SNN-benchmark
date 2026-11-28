@@ -1,0 +1,7 @@
+{
+  "device": "esp32s3_snn8",
+  "device_reported": "ESP32-S3",
+  "fidelity_pct": 100.0,
+  "latency_ms": 13.0422,
+  "spikes": 730.6
+}

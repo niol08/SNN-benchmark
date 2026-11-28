@@ -1,5 +1,10 @@
 # Hardware deployment & power measurement (separate-host rig)
 
+> **Naming note.** The kernel called "event-driven" in file names and older notes is
+> the **tail-skip** kernel in the paper. All three SNN kernels already visit only the
+> active input channels; this one also skips hidden-layer updates after the last input
+> event. Build settings are described in [`platformio/README.md`](platformio/README.md).
+
 The same trained SNN (`results/weights.npz`) that runs in PyTorch / Nengo / Brian2
 is deployed to a physical edge microcontroller and its **real** inference power is
 measured with an **INA226** current/voltage sensor. This complements the

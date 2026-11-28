@@ -28,10 +28,9 @@ numpy reference baked into the model header). A correct flash prints `pct=100.0`
 ## 0. One-time: generate the model headers (on the workstation)
 
 The headers and the accuracy sidecars are produced by the exporters in the main repo
-(`/home/niol08/projects/snn-benchmark`):
+(run from the repository root):
 
 ```bash
-cd /home/niol08/projects/snn-benchmark
 venv/bin/python hardware/export_weights.py      # float32 SNN -> snn_dut/model_data.h
 venv/bin/python hardware/export_cnn.py          # int8 CNN   -> cnn_dut/model_cnn.h  (+ results/cnn_int8.json)
 venv/bin/python hardware/export_snn_int8.py     # int8 SNN   -> snn8_dut/model_snn8.h AND snn_event_dut/model_snn8.h (+ results/snn_int8.json)
@@ -55,7 +54,6 @@ PlatformIO projects compile `.cpp` from their `src/` directories; an `.ino` that
 each sketch (as `.cpp`) plus its model header into both projects:
 
 ```bash
-cd /home/niol08/projects/snn-benchmark
 bash hardware/sync_platformio.sh          # int8 CNN + int8 SNN + event-driven variants
 bash hardware/sync_platformio.sh --all    # ALSO refresh the float32 SNN + meter (optional)
 ```
@@ -109,7 +107,6 @@ READY_FOR_POWER
 Capture it with the harness (writes `results/bench_<device>.json`):
 
 ```bash
-cd /home/niol08/projects/snn-benchmark
 venv/bin/python hardware/measure_serial.py bench --device esp32s3_snn8      --dut-port /dev/ttyACM0
 venv/bin/python hardware/measure_serial.py bench --device pico2_cnn         --dut-port /dev/ttyACM0
 # device keys: esp32s3, esp32s3_snn8, esp32s3_snn_event, esp32s3_cnn,

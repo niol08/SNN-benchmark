@@ -37,6 +37,17 @@ results/*
 paper/*
 figs/*
 
+# ...except the files needed to regenerate the paper's tables and figures
+!figs/make_figures.py
+!results/*.npz
+!results/*.json
+!results/summary.csv
+!results/summary.md
+# large, regenerable per-sample traces and superseded files stay local
+results/*_traces.npz
+results/*.backup.npz
+results/hardware_results.npz
+
 # Logs and temporary files
 *.log
 *.tmp

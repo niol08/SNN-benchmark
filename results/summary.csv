@@ -1,0 +1,5 @@
+substrate,accuracy,latency_ms,avg_spikes,ops_per_inf,ops_kind,energy_uj,energy_x_vs_cnn,ref_agreement
+CNN (PyTorch),0.8410,0.4024,,1839360,MAC,8.4611,1.00,
+SNN - PyTorch (dense CPU),0.4245,13.5857,706.4,215093,synop,0.2617,32.34,
+SNN - Nengo,0.4245,6.5546,706.4,215093,synop,0.2617,32.34,1.0000
+SNN - Brian2,0.4245,77.8445,706.4,215093,synop,0.2617,32.34,1.0000

@@ -1,0 +1,7 @@
+{
+  "device": "pico2_snn8",
+  "device_reported": "pico2",
+  "fidelity_pct": 100.0,
+  "latency_ms": 39.1607,
+  "spikes": 730.6
+}
