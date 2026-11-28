@@ -63,3 +63,18 @@ results with a subset.
   to include the input histogram without retraining.
 * Hardware numbers (`results/hardware_*.npz`) need the physical rig to measure again.
   They hold medians, standard deviations and window counts, not each window's reading.
+
+## License
+
+The code is released under the [MIT License](LICENSE).
+
+The Spiking Heidelberg Digits dataset is not covered by that license. It is released
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) at
+<https://zenkelab.org/datasets>. The firmware headers `hardware/*/model_*.h` include a
+small set of SHD test samples, grouped into 70 channels and binned into 100 binary time
+steps, for the on-device prediction check. Those samples remain under CC BY 4.0. If you
+use them or the dataset, credit its authors:
+
+> B. Cramer, Y. Stradmann, J. Schemmel, and F. Zenke, "The Heidelberg spiking data sets
+> for the systematic evaluation of spiking neural networks," *IEEE Trans. Neural Netw.
+> Learn. Syst.*, vol. 33, no. 7, pp. 2744–2757, 2022.
