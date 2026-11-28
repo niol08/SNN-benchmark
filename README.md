@@ -12,7 +12,7 @@ Spiking Heidelberg Digits (SHD) dataset.
 |---|---|
 | `src/` | Training, simulators, fidelity audit, sweeps and benchmarks |
 | `results/` | Frozen weights (`weights.npz`, `cnn_weights.npz`) and saved results |
-| `figs/make_figures.py` | Builds the plots and the method diagram |
+| `figs/make_figures.py` | Builds the result plots (and its own version of the method diagram; the paper's diagram was drawn separately in draw.io) |
 | `hardware/` | Firmware, exporters, power meter and measurement script ([guide](hardware/FIRMWARE.md)) |
 
 ## Setup
@@ -25,7 +25,11 @@ python3.11 -m venv venv-brian2 && venv-brian2/bin/pip install -r requirements-br
 venv/bin/python src/prepare_shd.py       # downloads SHD and writes data/shd_prepared.npz
 ```
 
-## Rebuild tables and figures from the saved results
+## Rebuild result tables and plots from the saved results
+
+This does not include the rig photos, circuit images or the paper's method diagram. The
+script writes `figs/fig_method.pdf`, so keep any diagram of your own under another name
+or back it up first.
 
 ```bash
 venv/bin/python src/summary.py           # substrate and hardware tables
