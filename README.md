@@ -54,6 +54,7 @@ These commands **overwrite files in `results/`**; commit or copy the saved ones 
 | `venv/bin/python src/pareto_seeds.py` | Five-seed comparison |
 | `venv/bin/python src/variance_seeds.py` | Seed variance |
 | `venv/bin/python src/prepare_shd_graded.py` then `src/ablate_accuracy.py` | Ablations |
+| `venv/bin/python src/review_controls.py causal counts speaker widths` | Causal non-spiking control (`causal_control.npz`), split graded-input ablation (`ablation_counts.npz`; run `prepare_shd_graded.py` first), speaker-disjoint checkpoint check (`speaker_val.json`; reads speaker IDs from the raw `shd_train.h5`), five seeds per width (`width_seeds.npz`). About 2 h on a CPU |
 
 Do not pass `--limit` to the simulator runners unless you intend to replace their saved
 results with a subset.

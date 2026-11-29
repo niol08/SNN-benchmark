@@ -208,12 +208,12 @@ def fig_tradeoff(d):
 
 
 def fig_pareto():
-    """Accuracy vs. energy-proxy frontier answering the reviewers' "single point,
-    not a trade-off curve" concern: a feed-forward SNN width sweep, a recurrent SNN,
-    a parameter-matched *non-spiking* MLP (what the SNN's budget buys without spiking
-    sparsity), and the headline CNN anchor. Reads results/pareto.npz
-    (src/pareto_sweep.py); skips cleanly if absent so the paper shows its placeholder.
-    Identity is never colour-alone: each family also has its own marker shape.
+    """Accuracy vs. energy proxy: feed-forward SNN width sweep, recurrent SNN, the
+    whole-utterance histogram MLP, the causal non-spiking control and the CNN. Each
+    point is a five-seed mean with +/- 1 s.d. error bars when the multi-seed files
+    exist (pareto_seeds.npz, width_seeds.npz, causal_control.npz); otherwise falls
+    back to the seed-0 sweep in pareto.npz. The frozen headline model (seed 0) is
+    marked separately. Identity is never colour-alone: each family has its own marker.
     """
     p = os.path.join(RESDIR, "pareto.npz")
     if not os.path.exists(p):
@@ -221,61 +221,82 @@ def fig_pareto():
         return
     z = np.load(p, allow_pickle=True)
     kinds = [str(k) for k in z["kinds"]]
-    H = np.asarray(z["H"])
-    acc = np.asarray(z["acc"]) * 100
-    energy = np.asarray(z["energy_uj"])
 
-    def sel(kind):
-        i = np.array([j for j, k in enumerate(kinds) if k == kind], dtype=int)
-        if len(i) == 0:
-            return np.array([]), np.array([]), np.array([])
-        o = np.argsort(energy[i])
-        i = i[o]
-        return energy[i], acc[i], H[i]
+    def seed0(kind, H=None):
+        i = [j for j, k in enumerate(kinds)
+             if k == kind and (H is None or int(z["H"][j]) == H)]
+        return float(z["energy_uj"][i[0]]), float(z["acc"][i[0]]) * 100
 
-    fig, ax = plt.subplots(figsize=(3.4, 2.7))
+    ps_p = os.path.join(RESDIR, "pareto_seeds.npz")
+    ws_p = os.path.join(RESDIR, "width_seeds.npz")
+    cc_p = os.path.join(RESDIR, "causal_control.npz")
+    ps_ = np.load(ps_p) if os.path.exists(ps_p) else None
+    ws = np.load(ws_p) if os.path.exists(ws_p) else None
+    multi = ps_ is not None and ws is not None and int(ws["done"]) == len(ws["widths"])
 
-    # feed-forward SNN width sweep -- the frontier itself
-    ex, ay, hs = sel("ff-snn")
-    ax.plot(ex, ay, "-o", color=C_SNN, ms=6, lw=1.3, zorder=4,
-            markeredgecolor="k", markeredgewidth=0.5, label="Feed-forward SNN")
-    for x, y, h in zip(ex, ay, hs):
-        # sit the H label directly above its circle (centred), clear of the marker,
-        # so the disc never covers the text
-        ax.annotate(f"H={h}", (x, y), textcoords="offset points",
-                    xytext=(0, 8), ha="center", va="bottom",
-                    fontsize=5.5, color=C_SNN, zorder=6)
+    def stat(acc, en):
+        acc = np.asarray(acc) * 100
+        return float(np.mean(en)), float(acc.mean()), float(acc.std(ddof=1))
 
-    # recurrent SNN (same H=128 identity -> blue, distinct square marker)
-    ex, ay, _ = sel("rec-snn")
-    if len(ex):
-        ax.scatter(ex, ay, marker="s", s=62, color=C_SNN, edgecolors="k",
-                   linewidths=0.5, zorder=5, label="Recurrent SNN (H=128)")
+    fig, ax = plt.subplots(figsize=(3.4, 2.9))
+    eb = dict(fmt="none", ecolor="k", elinewidth=0.7, capsize=2, zorder=3)
 
-    # parameter-matched non-spiking MLP (green triangle -- a distinct entity)
-    ex, ay, _ = sel("rate-mlp")
-    if len(ex):
-        ax.scatter(ex, ay, marker="^", s=72, color="#009E73", edgecolors="k",
-                   linewidths=0.5, zorder=5, label="Non-spiking MLP (H=128)")
+    # feed-forward SNN width sweep
+    if multi:
+        pts = {int(h): stat(ws["acc"][i], ws["energy_uj"][i])
+               for i, h in enumerate(ws["widths"])}
+        pts[128] = stat(ps_["ff-snn_acc"], ps_["ff-snn_energy_uj"])
+    else:
+        pts = {int(h): (seed0("ff-snn", int(h))[0], seed0("ff-snn", int(h))[1], 0.0)
+               for h, k in zip(z["H"], kinds) if k == "ff-snn"}
+    hs = sorted(pts)
+    ex = [pts[h][0] for h in hs]; ay = [pts[h][1] for h in hs]; sd = [pts[h][2] for h in hs]
+    ax.errorbar(ex, ay, yerr=sd, **eb)
+    ax.plot(ex, ay, "-o", color=C_SNN, ms=6, lw=1.3, zorder=4, markeredgecolor="k",
+            markeredgewidth=0.5, label="Feed-forward SNN")
+    for x, y, d, h in zip(ex, ay, sd, hs):   # labels above the error bars
+        ax.annotate(f"H={h}", (x, y + d), textcoords="offset points", xytext=(0, 2),
+                    ha="center", va="bottom", fontsize=5.5, color=C_SNN, zorder=6)
 
-    # headline CNN anchor (red diamond, top-right), from the certified result file
+    def point(kind_key, marker, color, label, s):
+        if multi:
+            e, a, d = stat(ps_[f"{kind_key}_acc"], ps_[f"{kind_key}_energy_uj"])
+        else:
+            e, a = seed0(kind_key); d = 0.0
+        ax.errorbar([e], [a], yerr=[d], **eb)
+        ax.scatter([e], [a], marker=marker, s=s, color=color, edgecolors="k",
+                   linewidths=0.5, zorder=5, label=label)
+
+    point("rec-snn", "s", C_SNN, "Recurrent SNN", 46)
+    point("rate-mlp", "^", "#009E73", "Histogram MLP (whole utterance)", 52)
+    if os.path.exists(cc_p):
+        c = np.load(cc_p)
+        e, a, d = stat(c["acc"], c["energy_uj"])
+        ax.errorbar([e], [a], yerr=[d], **eb)
+        # its energy (0.504 uJ) nearly equals H=256's (0.503 uJ): draw it slightly
+        # larger and on top so the two stay distinguishable
+        ax.scatter([e], [a], marker="v", s=60, color="#CC79A7", edgecolors="k",
+                   linewidths=0.7, zorder=8, label="Causal non-spiking")
+
+    # the frozen headline model (seed 0)
+    he, ha = seed0("ff-snn", 128)
+    ax.scatter([he], [ha], marker="x", s=30, color="k", linewidths=1.0, zorder=7,
+               label="Headline SNN (seed 0)")
+
     cnn_p = os.path.join(RESDIR, "cnn_results.npz")
     if os.path.exists(cnn_p):
         cnn = np.load(cnn_p, allow_pickle=True)
-        cx = float(cnn["n_macs"]) * E_MAC * 1e6
-        cy = float(cnn["acc"]) * 100
-        ax.scatter([cx], [cy], marker="D", s=58, color=C_CNN, edgecolors="k",
-                   linewidths=0.5, zorder=5, label="CNN baseline")
+        ax.scatter([float(cnn["n_macs"]) * E_MAC * 1e6], [float(cnn["acc"]) * 100],
+                   marker="D", s=46, color=C_CNN, edgecolors="k", linewidths=0.5,
+                   zorder=5, label="CNN (seed 0)")
 
     ax.set_xscale("log")
+    ax.set_ylim(37, 88)
     ax.set_xlabel(r"Energy proxy per inference ($\mu$J, log)")
     ax.set_ylabel("Test accuracy (%)")
     ax.grid(True, which="both", ls=":", alpha=0.4)
-    # the four legend handles are large scatter markers; widen the row pitch and
-    # shrink them slightly so adjacent icons (e.g. MLP triangle vs CNN diamond)
-    # no longer overlap into one another
-    ax.legend(fontsize=6, loc="upper left", framealpha=0.92,
-              labelspacing=1.1, markerscale=0.8, borderpad=0.6, handletextpad=0.6)
+    ax.legend(fontsize=5.5, loc="upper left", framealpha=0.92, labelspacing=0.8,
+              markerscale=0.8, borderpad=0.5, handletextpad=0.5)
     _save(fig, "fig_pareto.pdf")
 
 
@@ -452,7 +473,7 @@ def fig_membrane(m, idx, rec):
             va="bottom", fontsize=7, color="gray")
     ax.set_xlabel("Time (ms)")
     ax.set_ylabel(r"Membrane potential $U_t$")
-    ax.set_xlim(0, t_ms[-1])
+    ax.set_xlim(0, T_ * DT * 1000)   # same 0-1000 ms span as the raster
     # small headroom so the top legend row isn't cramped against the spine
     ylo, yhi = ax.get_ylim()
     ax.set_ylim(ylo, yhi + 0.12 * (yhi - ylo))
