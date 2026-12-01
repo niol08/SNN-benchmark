@@ -641,11 +641,12 @@ def fig_method():
     and reported alongside. All connectors are horizontal or vertical. White
     background, vector output, colour never the only cue (every box is labelled).
     """
-    INK, MUTED, EDGE = "#1f2933", "#52606d", "#3e4c59"
-    LANE = {"gt": ("#eef1f5", "#7b8794"),        # ground truth
-            "sim": ("#e3eff9", "#2471a3"),       # simulators
-            "mcu": ("#fbeee0", "#b9770e")}       # microcontrollers
-    CHK = ("#e8f5ee", "#1e8449")
+    INK, MUTED, EDGE = "#000000", "#333333", "#000000"   # black and white only
+    LANE = {"gt": ("#f2f2f2", "#000000"),        # ground truth
+            "sim": ("#f2f2f2", "#000000"),       # simulators
+            "mcu": ("#f2f2f2", "#000000")}       # microcontrollers
+    CHK = ("#ffffff", "#000000")
+    CNN_LINE = "#000000"
     W, H_ = 113.0, 44.0
     fig = plt.figure(figsize=(7.16, 7.16 * H_ / W))
     ax = fig.add_axes([0, 0, 1, 1])
@@ -681,7 +682,7 @@ def fig_method():
                                   "binary event tensor"))
     box(19.0, yc - 5.5, 33.0, yc + 5.5)
     text(26.0, yc, "Train once", ("PyTorch", "surrogate gradient", "L1 spike penalty"))
-    box(36.5, yc - 5.5, 49.0, yc + 5.5, fill="#f5f7fa")
+    box(36.5, yc - 5.5, 49.0, yc + 5.5, fill="white")
     text(42.75, yc, "Freeze $W_1, W_2$", ("11,520 weights", "seed 0"), ts=6.6)
     arrow((15.5, yc), (19.0, yc))
     arrow((33.0, yc), (36.5, yc))
@@ -744,27 +745,26 @@ def fig_method():
 
     # ---- report ----------------------------------------------------------------
     rx0, rx1 = 100.5, 112.5
-    box(rx0, 5.8, rx1, 33.2, fill="#f5f7fa")
+    box(rx0, 5.8, rx1, 33.2, fill="white")
     text((rx0 + rx1) / 2, 19.5, "Report",
-         ("accuracy", "latency", "spikes, synops", "energy proxy", "measured power",
-          "and energy"), ts=6.8, ss=5.4)
+         ("accuracy", "latency", "spike count", "synaptic ops", "energy proxy", "measured", "power, energy"), ts=6.8, ss=5.4)
     arrow((cx1, 19.5), (rx0, 19.5))
     ax.text((cx1 + rx0) / 2, 20.6, "pass", ha="center", va="bottom", fontsize=5.0,
             style="italic", color=MUTED)
 
     # ---- CNN baseline track (dashed) -------------------------------------------
     dash = (0, (3, 2))
-    box(19.0, 0.4, 49.0, 4.4, edge=C_CNN, ls="--", lw=0.9)
+    box(19.0, 0.4, 49.0, 4.4, edge=CNN_LINE, ls="--", lw=0.9)
     ax.text(34.0, 2.4, "CNN baseline (229,044 params), same input",
             ha="center", va="center", fontsize=5.6, color=INK, zorder=5)
-    line([8.0, 8.0], [yc - 5.5, 2.4], color=C_CNN, ls=dash)
-    arrow((8.0, 2.4), (19.0, 2.4), color=C_CNN)
+    line([8.0, 8.0], [yc - 5.5, 2.4], color=CNN_LINE, ls=dash)
+    arrow((8.0, 2.4), (19.0, 2.4), color=CNN_LINE)
     xm = 65.5
-    line([49.0, (rx0 + rx1) / 2], [2.4, 2.4], color=C_CNN, ls=dash)
-    arrow((xm, 2.4), (xm, 5.8), color=C_CNN)
+    line([49.0, (rx0 + rx1) / 2], [2.4, 2.4], color=CNN_LINE, ls=dash)
+    arrow((xm, 2.4), (xm, 5.8), color=CNN_LINE)
     ax.text(xm + 0.8, 4.0, "int8 CNN on both boards", ha="left", va="center",
-            fontsize=5.0, style="italic", color=C_CNN)
-    arrow(((rx0 + rx1) / 2, 2.4), ((rx0 + rx1) / 2, 5.8), color=C_CNN)
+            fontsize=5.0, style="italic", color=CNN_LINE)
+    arrow(((rx0 + rx1) / 2, 2.4), ((rx0 + rx1) / 2, 5.8), color=CNN_LINE)
     fig.savefig(os.path.join(OUTDIR, "fig_method.png"), dpi=400,
                 facecolor="white", pad_inches=0.06)
     _save(fig, "fig_method.pdf")
