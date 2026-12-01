@@ -630,151 +630,143 @@ def fig_hw_kernels():
 
 
 def fig_method():
-    """Single-model, multi-substrate schematic.
+    """Single-model, multi-substrate schematic (Fig. 1), two-column width.
 
-    Wide (two-column) landscape diagram with an orthogonal "distribution bus"
-    routing: the frozen model fans out to five substrates, each replays the
-    identical LIF dynamics, and all predictions are collected back through a
-    fidelity gate. Every connector is horizontal or vertical (no diagonals);
-    substrates are grouped into labelled ground-truth / simulator / hardware
-    lanes; the CNN baseline runs as a parallel dashed track along the bottom.
+    Left to right: dataset -> train once -> freeze -> a bus that replays the frozen
+    weights on the numpy reference, two simulators and two microcontrollers. The
+    reference feeds the fidelity checks, which differ by substrate: a spike-level
+    audit for the simulators and a prediction gate for the microcontrollers. Only
+    results that pass reach the report. The CNN baseline is a dashed track along the
+    bottom: trained on the same tensor and split, also run as int8 on both boards,
+    and reported alongside. All connectors are horizontal or vertical. White
+    background, vector output, colour never the only cue (every box is labelled).
     """
-    INK, SUB, WIRE = "#26333b", "#5b6b74", "#7a8a92"
-    # (fill, edge) per role
-    C_DATA = ("#dce9f6", "#2e6da4"); C_TRAIN = ("#e4def4", "#5b4b9a")
-    C_FRZ = ("#fbeecb", "#b8860b"); C_REF = ("#efe3f7", "#7a4fa3")
-    C_SIM = ("#e2f3e6", "#2e8b57"); C_HW = ("#fce6d0", "#cf7a2e")
-    C_GATE = ("#fdf3cf", "#c9a227"); C_REP = ("#e6edf2", "#5a6b78")
-    C_CNNB = ("#fde0da", "#c0392b")
+    INK, MUTED, EDGE = "#1f2933", "#52606d", "#3e4c59"
+    LANE = {"gt": ("#eef1f5", "#7b8794"),        # ground truth
+            "sim": ("#e3eff9", "#2471a3"),       # simulators
+            "mcu": ("#fbeee0", "#b9770e")}       # microcontrollers
+    CHK = ("#e8f5ee", "#1e8449")
+    W, H_ = 113.0, 44.0
+    fig = plt.figure(figsize=(7.16, 7.16 * H_ / W))
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, W); ax.set_ylim(0, H_); ax.axis("off")
 
-    fig, ax = plt.subplots(figsize=(7.16, 3.05))
-    ax.set_xlim(0, 26); ax.set_ylim(0, 11); ax.axis("off")
-
-    def rbox(cx, cy, w, h, fill, edge, lw=1.1, r=0.16):
-        ax.add_patch(FancyBboxPatch((cx - w / 2 + 0.10, cy - h / 2 - 0.13), w, h,
-                     boxstyle=f"round,pad=0.02,rounding_size={r}",
-                     fc=(0, 0, 0, 0.10), ec="none", zorder=1))          # soft shadow
-        ax.add_patch(FancyBboxPatch((cx - w / 2, cy - h / 2), w, h,
-                     boxstyle=f"round,pad=0.02,rounding_size={r}",
-                     fc=fill, ec=edge, lw=lw, zorder=3))
-
-    def title(cx, cy, txt, fs=7.4, color=INK, weight="bold"):
-        ax.text(cx, cy, txt, ha="center", va="center", fontsize=fs,
-                color=color, weight=weight, zorder=5)
-
-    def route(pts, color=WIRE, lw=1.3, ls="-", arrow=True, z=2):
-        xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
-        if arrow:
-            if len(pts) > 2:
-                ax.plot(xs[:-1], ys[:-1], color=color, lw=lw, ls=ls,
-                        solid_capstyle="round", solid_joinstyle="round", zorder=z)
-            ax.annotate("", xy=pts[-1], xytext=pts[-2],
-                        arrowprops=dict(arrowstyle="-|>", color=color, lw=lw,
-                                        ls=ls, shrinkA=0, shrinkB=0,
-                                        mutation_scale=11), zorder=z)
-        else:
-            ax.plot(xs, ys, color=color, lw=lw, ls=ls, solid_capstyle="round",
-                    solid_joinstyle="round", zorder=z)
-
-    def dot(x, y, color=WIRE):
-        ax.plot(x, y, marker="o", ms=3.4, color=color, zorder=4)
-
-    def band(x0, x1, y0, y1, fill, edge):
+    def box(x0, y0, x1, y1, fill="white", edge=EDGE, lw=0.9, ls="-", r=0.9, z=2):
         ax.add_patch(FancyBboxPatch((x0, y0), x1 - x0, y1 - y0,
-                     boxstyle="round,pad=0.02,rounding_size=0.22",
-                     fc=fill, ec=edge, lw=0.8, alpha=0.9, zorder=0))
+                                    boxstyle=f"round,pad=0,rounding_size={r}",
+                                    fc=fill, ec=edge, lw=lw, ls=ls, zorder=z))
 
-    # ---- geometry -----------------------------------------------------------
-    yM = 7.4                                    # main spine height (SHD/Train/Freeze)
-    cardX, cardW, cardH = 16.2, 3.5, 1.35
-    cl, cr = cardX - cardW / 2, cardX + cardW / 2
-    cardY = [9.2, 7.4, 5.6, 3.8, 2.0]           # Reference, Brian2, Nengo, ESP32-S3, Pico
-    busd, busc = 13.5, 18.9                     # distribute / collect vertical buses
-    fidX, fidY = 21.5, 5.6
-    repX, repY = 21.5, 2.6
+    def text(x, y, title, sub=(), ts=7.0, ss=5.6, color=INK, gap=2.35):
+        n = len(sub)
+        y_top = y + gap * n / 2
+        ax.text(x, y_top, title, ha="center", va="center", fontsize=ts,
+                fontweight="bold", color=color, zorder=5)
+        for i, s in enumerate(sub):
+            ax.text(x, y_top - gap * (i + 1), s, ha="center", va="center",
+                    fontsize=ss, color=MUTED, zorder=5)
 
-    # ---- substrate grouping bands (drawn first, behind everything) ----------
-    bx0, bx1 = 13.95, 18.45
-    band(bx0, bx1, cardY[0] - 0.78, cardY[0] + 0.82, "#f5eefb", "#c7b3e0")
-    band(bx0, bx1, cardY[2] - 0.78, cardY[1] + 0.82, "#eaf7ee", "#aed9bd")
-    band(bx0, bx1, cardY[4] - 0.78, cardY[3] + 0.82, "#fdf0e2", "#f0c49b")
-    ax.text(cardX, 10.55, "Replay identical LIF dynamics", ha="center", va="center",
-            fontsize=7.0, style="italic", color=SUB, zorder=5)
+    def arrow(xy0, xy1, color=EDGE, ls="-", lw=0.9):
+        ax.add_patch(FancyArrowPatch(xy0, xy1, arrowstyle="-|>", mutation_scale=7,
+                                     color=color, lw=lw, ls=ls, zorder=4,
+                                     shrinkA=0, shrinkB=0))
 
-    # ---- main pipeline boxes ------------------------------------------------
-    rbox(2.6, yM, 3.7, 1.75, *C_DATA)
-    title(2.6, yM + 0.42, "SHD dataset", 7.2)
-    ax.text(2.6, yM - 0.52, "70 ch  ·  100 steps", ha="center", va="center",
-            fontsize=6.0, color=SUB, zorder=5)
-    for i, sx in enumerate(np.linspace(1.55, 3.65, 11)):        # input spike motif
-        hgt = [0.30, 0.15, 0.34, 0.20, 0.40, 0.16, 0.30, 0.24, 0.38, 0.18, 0.28][i]
-        ax.vlines(sx, yM - 0.18, yM - 0.18 + hgt, color=INK, lw=0.8, zorder=5)
+    def line(xs, ys, color=EDGE, ls="-", lw=0.9):
+        ax.plot(xs, ys, color=color, ls=ls, lw=lw, zorder=3,
+                solid_capstyle="butt", dash_capstyle="butt")
 
-    rbox(7.0, yM, 3.6, 1.75, *C_TRAIN)
-    title(7.0, yM + 0.30, "Train once", 7.2)
-    ax.text(7.0, yM - 0.42, "PyTorch  ·  surrogate $\\nabla$", ha="center",
-            va="center", fontsize=6.2, color=SUB, zorder=5)
+    # ---- pipeline: dataset -> train once -> freeze ---------------------------
+    yc = 28.5
+    box(0.5, yc - 5.5, 15.5, yc + 5.5)
+    text(8.0, yc, "SHD dataset", ("700 → 70 channels", "100 bins of 10 ms",
+                                  "binary event tensor"))
+    box(19.0, yc - 5.5, 33.0, yc + 5.5)
+    text(26.0, yc, "Train once", ("PyTorch", "surrogate gradient", "L1 spike penalty"))
+    box(36.5, yc - 5.5, 49.0, yc + 5.5, fill="#f5f7fa")
+    text(42.75, yc, "Freeze $W_1, W_2$", ("11,520 weights", "seed 0"), ts=6.6)
+    arrow((15.5, yc), (19.0, yc))
+    arrow((33.0, yc), (36.5, yc))
 
-    rbox(11.2, yM, 3.1, 1.75, *C_FRZ)
-    title(11.2, yM + 0.34, "Freeze $W_1, W_2$", 7.0)
-    _lock(ax, 11.2, yM - 0.42, INK)
+    # ---- substrate lanes ------------------------------------------------------
+    lx0, lx1, bx0, bx1 = 54.0, 77.0, 55.8, 75.2
+    ax.text((lx0 + lx1) / 2, 43.0, "replay identical LIF dynamics, Eqs. (2)–(4)",
+            ha="center", va="center", fontsize=6.0, style="italic", color=MUTED)
+    lanes = [("gt", 34.2, 41.6, "GROUND TRUTH",
+              [("numpy reference", "float32 and int8")]),
+             ("sim", 20.0, 33.2, "SIMULATORS (workstation)",
+              [("Brian2", "float32, within-step current"),
+               ("Nengo", "float32, custom LIF neurons")]),
+             ("mcu", 5.8, 19.0, "MICROCONTROLLERS (INA226 rig)",
+              [("ESP32-S3", "SNN float32, int8, tail-skip"),
+               ("Raspberry Pi Pico", "SNN float32, int8, tail-skip")])]
+    centres = {}
+    for key, y0, y1, label, items in lanes:
+        fill, edge = LANE[key]
+        box(lx0, y0, lx1, y1, fill=fill, edge=edge, lw=0.8, r=1.2, z=1)
+        ax.text(lx0 + 1.0, y1 - 1.2, label, ha="left", va="center", fontsize=5.0,
+                fontweight="bold", color=edge, zorder=5)
+        top = y1 - 2.6
+        hgt = (top - y0 - 0.8 - 0.8 * (len(items) - 1)) / len(items)
+        for i, (t, s) in enumerate(items):
+            b1 = top - i * (hgt + 0.8)
+            b0 = b1 - hgt
+            box(bx0, b0, bx1, b1, edge=edge, lw=0.8)
+            text((bx0 + bx1) / 2, (b0 + b1) / 2 - 0.1, t, (s,), ts=6.4, ss=5.3,
+                 gap=1.9)
+            centres.setdefault(key, []).append((b0 + b1) / 2)
 
-    # ---- substrate cards ----------------------------------------------------
-    cards = [("Reference", "ground truth · numpy", C_REF),
-             ("Brian2", "simulator", C_SIM), ("Nengo", "simulator", C_SIM),
-             ("ESP32-S3", "hardware · MCU", C_HW),
-             ("Pico", "hardware · MCU", C_HW)]
-    for (name, sub, col), cy in zip(cards, cardY):
-        rbox(cardX, cy, cardW, cardH, *col)
-        title(cardX, cy + 0.19, name, 6.8)
-        ax.text(cardX, cy - 0.35, sub, ha="center", va="center",
-                fontsize=5.6, color=SUB, zorder=5)
+    # bus from the frozen model to every substrate
+    bus = 51.5
+    ys = [y for k in ("gt", "sim", "mcu") for y in centres[k]]
+    line([49.0, bus], [yc, yc])
+    line([bus, bus], [min(ys), max(ys)])
+    for y in ys:
+        arrow((bus, y), (bx0, y))
 
-    # ---- fidelity gate + report --------------------------------------------
-    rbox(fidX, fidY, 3.3, 1.8, *C_GATE)
-    title(fidX + 0.28, fidY + 0.34, "Fidelity", 7.0)
-    title(fidX + 0.28, fidY - 0.02, "gate", 7.0)
-    ax.text(fidX + 0.28, fidY - 0.48, "pred. $\\equiv$ reference", ha="center",
-            va="center", fontsize=5.7, color=SUB, zorder=5)
-    _check(ax, fidX - 1.12, fidY + 0.30)
+    # ---- fidelity checks -------------------------------------------------------
+    cx0, cx1 = 80.5, 97.0
+    box(cx0, 5.8, cx1, 33.2, fill=CHK[0], edge=CHK[1], lw=0.9, r=1.2)
+    line([cx0 + 0.8, cx1 - 0.8], [19.5, 19.5], color=CHK[1], lw=0.6, ls=(0, (2, 1.5)))
+    text((cx0 + cx1) / 2, 26.3, "Spike-level audit",
+         ("hidden rasters bit-exact", "on 256 samples;", "predictions 100% on 2264"),
+         ts=6.4, ss=5.3)
+    text((cx0 + cx1) / 2, 12.6, "Prediction gate",
+         ("100% match on 50 (SNN)", "or 30 (CNN) samples,", "else nothing is saved"),
+         ts=6.4, ss=5.3)
+    for y in centres["sim"] + centres["mcu"]:
+        arrow((bx1, y), (cx0, y))
+    # the reference supplies what every substrate is checked against
+    yr = centres["gt"][0]
+    xr = (cx0 + cx1) / 2
+    line([bx1, xr], [yr, yr])
+    arrow((xr, yr), (xr, 33.2))
+    ax.text(xr + 0.8, (yr + 33.2) / 2 + 0.2, "reference", ha="left", va="center",
+            fontsize=5.2, style="italic", color=MUTED)
 
-    rbox(repX, repY, 3.3, 1.55, *C_REP)
-    title(repX, repY + 0.28, "Report", 7.0)
-    ax.text(repX, repY - 0.34, "accuracy · latency · spikes\nenergy · power",
-            ha="center", va="center", fontsize=5.7, color=SUB, zorder=5)
+    # ---- report ----------------------------------------------------------------
+    rx0, rx1 = 100.5, 112.5
+    box(rx0, 5.8, rx1, 33.2, fill="#f5f7fa")
+    text((rx0 + rx1) / 2, 19.5, "Report",
+         ("accuracy", "latency", "spikes, synops", "energy proxy", "measured power",
+          "and energy"), ts=6.8, ss=5.4)
+    arrow((cx1, 19.5), (rx0, 19.5))
+    ax.text((cx1 + rx0) / 2, 20.6, "pass", ha="center", va="bottom", fontsize=5.0,
+            style="italic", color=MUTED)
 
-    # ---- CNN baseline (parallel dashed track) -------------------------------
-    rbox(2.6, 2.3, 3.7, 1.55, *C_CNNB)
-    title(2.6, 2.52, "CNN baseline", 7.0, color="#a1281a")
-    ax.text(2.6, 2.52 - 0.62, "trained in parallel", ha="center", va="center",
-            fontsize=6.0, color=SUB, zorder=5)
-
-    # ---- orthogonal routing -------------------------------------------------
-    route([(4.45, yM), (5.20, yM)])                            # SHD -> Train
-    route([(8.80, yM), (9.65, yM)])                            # Train -> Freeze
-
-    # Freeze -> distribution bus -> each substrate card
-    route([(12.75, yM), (busd, yM)], arrow=False)
-    route([(busd, cardY[-1]), (busd, cardY[0])], arrow=False)
-    dot(busd, yM)
-    for cy in cardY:
-        route([(busd, cy), (cl, cy)])
-
-    # each substrate card -> collection bus -> fidelity gate
-    for cy in cardY:
-        route([(cr, cy), (busc, cy)], arrow=False)
-    route([(busc, cardY[-1]), (busc, cardY[0])], arrow=False)
-    dot(busc, fidY)
-    route([(busc, fidY), (fidX - 1.65, fidY)])
-
-    route([(fidX, fidY - 0.90), (fidX, repY + 0.78)])          # gate -> report
-
-    # SHD -> CNN (down the left) and CNN -> report (a clean L along the bottom,
-    # below the hardware lane so it never crosses a substrate card)
-    route([(2.6, yM - 0.88), (2.6, 3.08)])
-    route([(2.6, 1.53), (2.6, 0.75), (repX, 0.75), (repX, repY - 0.78)],
-          color=C_CNNB[1], ls=(0, (5, 3)))
-
+    # ---- CNN baseline track (dashed) -------------------------------------------
+    dash = (0, (3, 2))
+    box(19.0, 0.4, 49.0, 4.4, edge=C_CNN, ls="--", lw=0.9)
+    ax.text(34.0, 2.4, "CNN baseline (229,044 params), same input",
+            ha="center", va="center", fontsize=5.6, color=INK, zorder=5)
+    line([8.0, 8.0], [yc - 5.5, 2.4], color=C_CNN, ls=dash)
+    arrow((8.0, 2.4), (19.0, 2.4), color=C_CNN)
+    xm = 65.5
+    line([49.0, (rx0 + rx1) / 2], [2.4, 2.4], color=C_CNN, ls=dash)
+    arrow((xm, 2.4), (xm, 5.8), color=C_CNN)
+    ax.text(xm + 0.8, 4.0, "int8 CNN on both boards", ha="left", va="center",
+            fontsize=5.0, style="italic", color=C_CNN)
+    arrow(((rx0 + rx1) / 2, 2.4), ((rx0 + rx1) / 2, 5.8), color=C_CNN)
+    fig.savefig(os.path.join(OUTDIR, "fig_method.png"), dpi=400,
+                facecolor="white", pad_inches=0.06)
     _save(fig, "fig_method.pdf")
 
 
